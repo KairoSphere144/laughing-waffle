@@ -1,0 +1,8 @@
+{
+    "workbench.settings.alwaysShowAdvancedSettings": true,
+    "workbench.browser.dataStorage": "ephemeral",
+    "testing.alwaysRevealTestOnStateChange": true,
+    "testing.followRunningTest": true,
+    "testing.showAllMessages": true,
+    "terminal.integrated.defaultProfile.linux": ""
+}
