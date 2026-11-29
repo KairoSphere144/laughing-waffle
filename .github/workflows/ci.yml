@@ -2,7 +2,9 @@ name: KairoSphere CI
 
 on:
   push:
-    branches: ["main", "feature/**", "fix/**", "security/**"]
+    branches: ["main", "feature/**", "repair/**"]
+=======
+    branches: ["main", "feature/**", "fix/**", "repair/**", "security/**"]
   pull_request:
     branches: ["main"]
 
@@ -29,5 +31,8 @@ jobs:
         run: npm ci
       - name: Run tests
         run: npm test
+      - name: Build application
+=====
       - name: Verify production build
         run: npm run build
+        

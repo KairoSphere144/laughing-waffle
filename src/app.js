@@ -1,5 +1,6 @@
 import { initNexusConsole } from "./nexus-console.js";
 import { createOpportunity, formatMoney, summarizePipeline } from "./domain.js";
+import { createSessionEpoch } from "./session-epoch.js";
 import { createSessionRequestGuard, runSessionMutation } from "./session-guard.js";
 import { supabase, supabaseConfigured } from "./supabase.js";
 import { createUserOpportunity, deleteUserOpportunity, listOpportunities, updateUserOpportunity } from "./opportunities.js";
@@ -7,11 +8,9 @@ import { createUserOpportunity, deleteUserOpportunity, listOpportunities, update
 let opportunities = [];
 let currentUser = null;
 let authMode = "signin";
+const sessionEpoch = createSessionEpoch();
 const sessionRequestGuard = createSessionRequestGuard();
 let activeSessionTicket = sessionRequestGuard.activate(null).ticket;
-const elements = {
-  count: document.querySelector("#metric-count"), value: document.querySelector("#metric-value"), next: document.querySelector("#metric-next"),
-  table: document.querySelector("#opportunity-rows"), recordCount: document.querySelector("#opportunity-count"), form: document.querySelector("#opportunity-form"),
   feedback: document.querySelector("#form-feedback"), today: document.querySelector("#today-label"), authPanel: document.querySelector("#auth-panel"),
   authForm: document.querySelector("#auth-form"), authFeedback: document.querySelector("#auth-feedback"), authMode: document.querySelector("#auth-mode"),
   authSubmit: document.querySelector("#auth-submit"), authUser: document.querySelector("#auth-user"), signOut: document.querySelector("#sign-out"),
@@ -30,6 +29,9 @@ function feedback(element, message, kind = "") {
 }
 
 function showUser(user) {
+  const previousUserId = currentUser?.id ?? null;
+  currentUser = user;
+  const requestToken = sessionEpoch.advance();
   const signedIn = Boolean(user);
   const { changed, ticket } = sessionRequestGuard.activate(user?.id ?? null);
   currentUser = user;
@@ -39,26 +41,29 @@ function showUser(user) {
   elements.signOut.hidden = !signedIn;
   elements.authUser.textContent = user?.email ?? "";
 
-  if (!signedIn) {
+// Clear the previous account's records immediately on sign-out or account switch.
+if (!signedIn || (previousUserId && previousUserId !== user.id)) {
     opportunities = [];
     render();
-    return;
+}
   }
-
-  if (changed) void refreshOpportunities(ticket);
+if (!signedIn) return;
+void refreshOpportunities(user.id, requestToken);
 }
 
-async function refreshOpportunities(ticket) {
-  try {
-    const records = await listOpportunities(supabase);
-    if (!sessionRequestGuard.isCurrent(ticket)) return;
-    opportunities = records;
-    render();
-  } catch (error) {
-    if (sessionRequestGuard.isCurrent(ticket)) {
-      feedback(elements.feedback, `Could not load opportunities: ${error.message}`, "error");
+async function refreshOpportunities(userId, requestToken) {
+    try {
+        const records = await listOpportunities(supabase);
+
+        // An older request must never overwrite the active account's workspace.
+        if (!sessionEpoch.isCurrent(requestToken) || currentUser?.id !== userId) return;
+
+        opportunities = records;
+        render();
+    } catch (error) {
+        if (!sessionEpoch.isCurrent(requestToken) || currentUser?.id !== userId) return;
+        feedback(elements.feedback, `Could not load opportunities: ${error.message}`, "error");
     }
-  }
 }
 
 function render() {
