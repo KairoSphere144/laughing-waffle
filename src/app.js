@@ -1,5 +1,7 @@
+import { initNexusConsole } from "./nexus-console.js";
 import { createOpportunity, formatMoney, summarizePipeline } from "./domain.js";
-import { createSessionRequestGuard } from "./session-guard.js";
+import { createSessionEpoch } from "./session-epoch.js";
+import { createSessionRequestGuard, runSessionMutation } from "./session-guard.js";
 import { supabase, supabaseConfigured } from "./supabase.js";
 import { createUserOpportunity, deleteUserOpportunity, listOpportunities, updateUserOpportunity } from "./opportunities.js";
 
@@ -8,10 +10,10 @@ let currentUser = null;
 let authMode = "signin";
 let editingOpportunity = null;
 let editDialog = null;
+const sessionEpoch = createSessionEpoch();
 const sessionRequestGuard = createSessionRequestGuard();
-const elements = {
-  count: document.querySelector("#metric-count"), value: document.querySelector("#metric-value"), next: document.querySelector("#metric-next"),
-  table: document.querySelector("#opportunity-rows"), recordCount: document.querySelector("#opportunity-count"), form: document.querySelector("#opportunity-form"),
+const sessionRequestGuard = createSessionRequestGuard();
+let activeSessionTicket = sessionRequestGuard.activate(null).ticket;
   feedback: document.querySelector("#form-feedback"), today: document.querySelector("#today-label"), authPanel: document.querySelector("#auth-panel"),
   authForm: document.querySelector("#auth-form"), authFeedback: document.querySelector("#auth-feedback"), authMode: document.querySelector("#auth-mode"),
   authSubmit: document.querySelector("#auth-submit"), authUser: document.querySelector("#auth-user"), signOut: document.querySelector("#sign-out"),
@@ -21,36 +23,53 @@ const authenticatedContent = [...document.querySelectorAll(".authenticated-conte
 const stageLabels = { lead: "Lead", qualified: "Qualified", proposal: "Proposal", negotiation: "Negotiation" };
 const urgencyLabels = { unknown: "Unknown", low: "Low", normal: "Normal", high: "High", critical: "Critical" };
 
+function sessionIsCurrent(userId, ticket = activeSessionTicket) {
+  return currentUser?.id === userId && sessionRequestGuard.isCurrent(ticket);
+}
+
 function feedback(element, message, kind = "") {
   element.textContent = message;
   element.className = `form-feedback ${kind}`.trim();
 }
 
 function showUser(user) {
+  const previousUserId = currentUser?.id ?? null;
+  currentUser = user;
+  const requestToken = sessionEpoch.advance();
   const signedIn = Boolean(user);
   const { changed, ticket } = sessionRequestGuard.activate(user?.id ?? null);
   currentUser = user;
+  activeSessionTicket = ticket;
   elements.authPanel.hidden = signedIn || !supabaseConfigured;
   authenticatedContent.forEach(section => { section.hidden = !signedIn; });
   elements.signOut.hidden = !signedIn;
   elements.authUser.textContent = user?.email ?? "";
-  if (!signedIn) {
+// Clear the previous account's records immediately on sign-out or account switch.
+if (!signedIn || (previousUserId && previousUserId !== user.id)) {
     opportunities = [];
     render();
-    return;
+}
+    opportunities = [];
+    render();
+}
   }
-  if (changed) void refreshOpportunities(ticket);
+if (!signedIn) return;
+if (changed) void refreshOpportunities(user.id, requestToken);
 }
 
-async function refreshOpportunities(ticket) {
-  try {
-    const records = await listOpportunities(supabase);
-    if (!sessionRequestGuard.isCurrent(ticket)) return;
-    opportunities = records;
-    render();
-  } catch (error) {
-    if (sessionRequestGuard.isCurrent(ticket)) feedback(elements.feedback, `Could not load opportunities: ${error.message}`, "error");
-  }
+async function refreshOpportunities(userId, requestToken) {
+    try {
+        const records = await listOpportunities(supabase);
+
+        // An older request must never overwrite the active account's workspace.
+        if (!sessionEpoch.isCurrent(requestToken) || currentUser?.id !== userId) return;
+
+        opportunities = records;
+        render();
+    } catch (error) {
+        if (!sessionEpoch.isCurrent(requestToken) || currentUser?.id !== userId) return;
+        feedback(elements.feedback, `Could not load opportunities: ${error.message}`, "error");
+    }
 }
 
 function render() {
@@ -116,119 +135,218 @@ function render() {
 
 function getEditDialog() {
   if (editDialog) return editDialog;
+
   editDialog = document.createElement("dialog");
   editDialog.className = "edit-dialog";
   editDialog.setAttribute("aria-labelledby", "edit-dialog-title");
+
   const panel = document.createElement("section");
   panel.className = "panel edit-dialog-panel";
+
   const heading = document.createElement("div");
   heading.className = "panel-heading";
-  heading.innerHTML = '<div><p class="eyebrow">UPDATE RECORD</p><h2 id="edit-dialog-title">Edit opportunity</h2></div>';
+  heading.innerHTML =
+    '<div><p class="eyebrow">UPDATE RECORD</p><h2 id="edit-dialog-title">Edit opportunity</h2></div>';
+
   const form = elements.form.cloneNode(true);
   form.removeAttribute("id");
+
   const idMap = new Map();
+
   form.querySelectorAll("[id]").forEach((element, index) => {
     const oldId = element.id;
     const newId = `edit-${index}-${oldId}`;
     idMap.set(oldId, newId);
     element.id = newId;
   });
+
   form.querySelectorAll("label[for]").forEach(label => {
     const originalTarget = label.htmlFor;
     label.htmlFor = idMap.get(originalTarget) ?? label.htmlFor;
   });
+
   form.querySelector('button[type="submit"]').textContent = "Save changes";
+
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.className = "secondary-button";
   cancel.textContent = "Cancel";
   cancel.addEventListener("click", () => editDialog.close());
+
   form.append(cancel);
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!editingOpportunity) return;
+    if (!editingOpportunity || !currentUser) return;
+
+    const userId = currentUser.id;
+    const ticket = activeSessionTicket;
     const data = new FormData(form);
     const changes = Object.fromEntries(data.entries());
+
     try {
-      const { ticket } = sessionRequestGuard.activate(currentUser?.id ?? null);
-      const valid = createOpportunity({ ...editingOpportunity, ...changes });
-      const saved = await updateUserOpportunity(supabase, editingOpportunity.id, valid);
-      if (!sessionRequestGuard.isCurrent(ticket)) return;
-      opportunities = opportunities.map(record => record.id === editingOpportunity.id ? saved : record);
-      editDialog.close();
-      editingOpportunity = null;
-      render();
-      feedback(elements.feedback, "Opportunity intake updated.", "success");
+      const valid = createOpportunity({
+        ...editingOpportunity,
+        ...changes
+      });
+
+      await runSessionMutation({
+        operation: () =>
+          updateUserOpportunity(
+            supabase,
+            editingOpportunity.id,
+            valid
+          ),
+        isCurrent: () => sessionIsCurrent(userId, ticket),
+        onSuccess: saved => {
+          opportunities = opportunities.map(record =>
+            record.id === editingOpportunity.id ? saved : record
+          );
+
+          editDialog.close();
+          editingOpportunity = null;
+          render();
+          feedback(
+            elements.feedback,
+            "Opportunity intake updated.",
+            "success"
+          );
+        },
+        onError: error =>
+          feedback(
+            form.querySelector(".form-feedback"),
+            error.message,
+            "error"
+          )
+      });
     } catch (error) {
-      if (currentUser) feedback(form.querySelector(".form-feedback"), error.message, "error");
+      if (sessionIsCurrent(userId, ticket)) {
+        feedback(
+          form.querySelector(".form-feedback"),
+          error.message,
+          "error"
+        );
+      }
     }
   });
+
   panel.append(heading, form);
   editDialog.append(panel);
+
   editDialog.addEventListener("click", event => {
     if (event.target === editDialog) editDialog.close();
   });
-  editDialog.addEventListener("close", () => { editingOpportunity = null; });
+
+  editDialog.addEventListener("close", () => {
+    editingOpportunity = null;
+  });
+
   document.body.append(editDialog);
   return editDialog;
 }
 
 function editOpportunity(item) {
+  if (!currentUser) return;
+
   editingOpportunity = item;
   const dialog = getEditDialog();
   const form = dialog.querySelector("form");
+
   const values = {
-    name: item.name, stage: item.stage, amount: item.amount ?? "", currency: item.currency,
-    organization: item.organization ?? "", contactName: item.contactName ?? "",
-    leadSource: item.leadSource ?? "", problemStatement: item.problemStatement ?? "",
-    currentProcess: item.currentProcess ?? "", businessImpact: item.businessImpact ?? "",
-    urgency: item.urgency, problemDuration: item.problemDuration,
-    desiredOutcome: item.desiredOutcome ?? "", receivedDate: item.receivedDate ?? "",
+    name: item.name,
+    stage: item.stage,
+    amount: item.amount ?? "",
+    currency: item.currency,
+    organization: item.organization ?? "",
+    contactName: item.contactName ?? "",
+    leadSource: item.leadSource ?? "",
+    problemStatement: item.problemStatement ?? "",
+    currentProcess: item.currentProcess ?? "",
+    businessImpact: item.businessImpact ?? "",
+    urgency: item.urgency,
+    problemDuration: item.problemDuration,
+    desiredOutcome: item.desiredOutcome ?? "",
+    receivedDate: item.receivedDate ?? "",
     nextFollowUp: item.nextFollowUp ?? ""
   };
+
   for (const [name, value] of Object.entries(values)) {
     const control = form.elements.namedItem(name);
     if (control) control.value = value;
   }
+
   feedback(form.querySelector(".form-feedback"), "");
   dialog.showModal();
 }
 
 async function removeOpportunity(item) {
-  if (!confirm(`Delete “${item.name}”?`)) return;
-  const { ticket } = sessionRequestGuard.activate(currentUser?.id ?? null);
-  try {
-    await deleteUserOpportunity(supabase, item.id);
-    if (!sessionRequestGuard.isCurrent(ticket)) return;
-    opportunities = opportunities.filter(record => record.id !== item.id);
-    render();
-  } catch (error) {
-    if (sessionRequestGuard.isCurrent(ticket)) feedback(elements.feedback, error.message, "error");
-  }
+  const userId = currentUser?.id;
+  const ticket = activeSessionTicket;
+
+  if (!userId || !confirm(`Delete "${item.name}"?`)) return;
+
+  await runSessionMutation({
+    operation: () =>
+      deleteUserOpportunity(supabase, item.id),
+    isCurrent: () => sessionIsCurrent(userId, ticket),
+    onSuccess: () => {
+      opportunities = opportunities.filter(
+        record => record.id !== item.id
+      );
+      render();
+    },
+    onError: error =>
+      feedback(
+        elements.feedback,
+        error.message,
+        "error"
+      )
+  });
 }
 
 elements.form.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!currentUser) return;
+  const userId = currentUser?.id;
+  const ticket = activeSessionTicket;
+  if (!userId) return;
   const formData = new FormData(elements.form);
-  const userId = currentUser.id;
-  const { ticket } = sessionRequestGuard.activate(userId);
-  try {
-    const opportunity = await createUserOpportunity(supabase, userId, {
-      name: formData.get("name"), stage: formData.get("stage"), amount: formData.get("amount"), currency: formData.get("currency"),
-      organization: formData.get("organization"), contactName: formData.get("contactName"), leadSource: formData.get("leadSource"),
-      problemStatement: formData.get("problemStatement"), currentProcess: formData.get("currentProcess"),
-      businessImpact: formData.get("businessImpact"), urgency: formData.get("urgency"),
-      problemDuration: formData.get("problemDuration"), desiredOutcome: formData.get("desiredOutcome"),
-      receivedDate: formData.get("receivedDate"), nextFollowUp: formData.get("nextFollowUp")
-    });
-    if (!sessionRequestGuard.isCurrent(ticket)) return;
-    opportunities = [opportunity, ...opportunities];
-    render(); elements.form.reset();
-    feedback(elements.feedback, "Opportunity and intake details saved to your account.", "success");
-  } catch (error) {
-    if (sessionRequestGuard.isCurrent(ticket)) feedback(elements.feedback, error.message, "error");
-  }
+const userId = currentUser?.id;
+const ticket = activeSessionTicket;
+
+if (!userId) return;
+
+await runSessionMutation({
+    operation: () => createUserOpportunity(supabase, userId, {
+        name: formData.get("name"),
+        stage: formData.get("stage"),
+        amount: formData.get("amount"),
+        currency: formData.get("currency"),
+        organization: formData.get("organization"),
+        contactName: formData.get("contactName"),
+        leadSource: formData.get("leadSource"),
+        problemStatement: formData.get("problemStatement"),
+        currentProcess: formData.get("currentProcess"),
+        businessImpact: formData.get("businessImpact"),
+        urgency: formData.get("urgency"),
+        problemDuration: formData.get("problemDuration"),
+        desiredOutcome: formData.get("desiredOutcome"),
+        receivedDate: formData.get("receivedDate"),
+        nextFollowUp: formData.get("nextFollowUp")
+    }),
+    isCurrent: () => sessionIsCurrent(userId, ticket),
+    onSuccess: opportunity => {
+        opportunities = [opportunity, ...opportunities];
+        render();
+        elements.form.reset();
+        feedback(
+            elements.feedback,
+            "Opportunity and intake details saved to your account.",
+            "success"
+        );
+    },
+    onError: error =>
+        feedback(elements.feedback, error.message, "error")
+});
 });
 
 elements.authMode.addEventListener("click", () => {
@@ -278,3 +396,4 @@ if (!supabaseConfigured) {
   });
 }
 render();
+initNexusConsole();
