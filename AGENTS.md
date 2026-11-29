@@ -297,7 +297,59 @@ At the end of each completed milestone:
 
 If client outreach reveals a new requirement, record the requirement as a candidate and its source/date, but do not silently displace the current priority. The project architect / human operator sets priority.
 
+## 10. Agent response and output contract
+
+All agent-to-human output must be concise, structured, and easy to scan. Default to plain code text; do not add conversational filler, promotional language, decorative prose, or repeated explanations.
+
+### Required response shape
+
+Use this order when applicable:
+
+```text
+STATUS: <DONE | PARTIAL | BLOCKED | FAILED | NOT_RUN>
+
+ACTION: <one-line description>
+
+FILES:
+- <path> — <change>
+
+VERIFICATION:
+- <command or check>: <PASS | FAIL | NOT_RUN> — <evidence>
+
+LIMITS:
+- <remaining limitation, or NONE>
+
+NEXT:
+- <single concrete next action, or NONE>
+```
+
+### Formatting rules
+- Use stable uppercase field labels and short values.
+- Use bullets only for multiple items; keep one fact per line.
+- Put source code, commands, configuration, and machine-readable payloads in fenced code blocks with the correct language identifier.
+- Do not wrap code in explanatory prose when the code block and filename are sufficient.
+- Never present simulated, inferred, user-entered, cached, or unverified data as live or verified.
+- Never claim a command, test, build, deployment, browser action, or external operation succeeded unless its result was observed.
+- Mark unavailable evidence as `NOT_RUN` or `UNVERIFIED`; state the reason briefly.
+- Do not expose secrets, credentials, private keys, or sensitive environment values. Refer to secret names or secure storage locations only.
+- Keep output minimal while preserving status, changed paths, verification evidence, limits, and the next action.
+- When the operator explicitly requests code-only output, emit only code, configuration, structured text, or command output. No introductory or closing prose.
+
+### Implementation response rule
+For repository changes, report the exact commit SHA and changed paths. Report test/build commands separately and never imply a GitHub commit is equivalent to runtime verification.
+
 ## 9. Milestone history
 
 - 2026-11-03 — Established this repository-level agent brief. Next engineering priority: inspect the authenticated foundation and implement the client problem-to-solution operating workflow in small, tested increments. No implementation milestone is claimed complete by this instruction-file change.
 - 2026-11-05 — Clarified that the Vite + Supabase description is the intended `main` baseline and that agents must inspect the checked-out branch before implementation. Split the problem-to-solution milestone into readiness, intake, solution scope, tasks/milestones, follow-up/delivery, and dashboard stages with separate acceptance criteria. No application feature or deployment is claimed complete by this instruction update.
+
+
+## 10. Codex Start keyword and agent hand-off protocol
+
+When the human operator sends the exact command **Start** (case-insensitive; optionally followed by a task description), treat it as an instruction to begin the current approved milestone. Before acting, read `docs/agent-bridge/START_PROTOCOL.md`, `docs/agent-bridge/BUILD_LOG.md`, and `docs/agent-bridge/STATUS.md`, then inspect the actual checkout, branch, worktree, and current commit. Do not assume this instruction has been merged or checked out merely because it exists on another branch.
+
+Follow the protocol's scope, safety gates, local/cloud reconciliation, and reporting requirements. Implement only the smallest safe next increment that is supported by the current milestone and acceptance criteria. Never bypass human approval gates in this file. Do not make destructive changes, alter permissions/security/billing, expose secrets, apply production migrations, merge, or deploy publicly without explicit approval.
+
+At the end of every Start task, update the build log with a concise dated entry recording: task/trigger, starting branch and commit, chosen actions, why they were selected, files changed, how the resulting system works, exact tests/build commands and outcomes, commit/PR references, blockers, and the next milestone gate. Update STATUS.md to reflect only verified current state. If no code change was safe, record the inspection and reason. Do not fabricate results. Keep the log free of secrets, credentials, personal data, and client-confidential information.
+
+The repository hand-off files coordinate agents but do not dispatch Codex, grant local filesystem access, or create a live connection to ChatGPT. Local changes become visible to cloud reviewers only after they are safely committed and pushed to an authorized remote branch.
