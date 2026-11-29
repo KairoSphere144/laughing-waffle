@@ -92,13 +92,136 @@ footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 2
 .row-action.danger { color: #ffaaa4; }
 button:disabled { opacity: .65; cursor: wait; }
 
-/* Nexus object console */
-.nexus-console { margin-top: 1.5rem; }
-.nexus-console form { margin: 1rem 0; }
-.nexus-console textarea { width: 100%; min-height: 105px; padding: 12px; border-radius: 8px; border: 1px solid #30445a; color: #edf3f8; background: #0c1724; font: inherit; resize: vertical; }
-.nexus-controls { grid-template-columns: minmax(0,1fr) minmax(150px,.45fr); }
-.nexus-output { white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #0c1724; color: #dce6ee; min-height: 100px; font-size: 12px; }
-.nexus-log { max-height: 170px; overflow: auto; color: var(--muted); font-size: 11px; }
+textarea {
+    width: 100%;
+    min-height: 72px;
+    padding: 10px 11px;
+    color: #edf3f8;
+    background: #0c1724;
+    border: 1px solid #30445a;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+textarea:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.row-subtext {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.4;
+    font-weight: 400;
+    white-space: normal;
+}
+
+.form-note {
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.45;
+    margin: 0;
+}
+
+/* Opportunity editing dialog */
+.edit-dialog {
+    width: min(720px, calc(100% - 24px));
+    max-width: 720px;
+    max-height: 90vh;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    color: #edf3f8;
+    background: var(--panel);
+}
+
+.edit-dialog::backdrop {
+    background: #050b13cc;
+}
+
+.edit-dialog-panel {
+    max-height: 90vh;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 13px;
+}
+
+.edit-dialog form {
+    display: flex;
+    flex-direction: column;
+}
+
+.edit-dialog form .secondary-button {
+    margin-top: 2px;
+}
+
+.edit-dialog textarea {
+    width: 100%;
+}
+
+@media (max-width: 480px) {
+    .edit-dialog {
+        width: calc(100% - 12px);
+        max-height: 94vh;
+    }
+
+    .edit-dialog-panel {
+        padding: 16px;
+    }
+}
+
+/* NEXUS object console */
+.nexus-console {
+    margin-top: 1.5rem;
+}
+
+.nexus-console form {
+    margin: 1rem 0;
+}
+
+.nexus-console textarea {
+    width: 100%;
+    min-height: 105px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #30445a;
+    color: #edf3f8;
+    background: #0c1724;
+    font: inherit;
+    resize: vertical;
+}
+
+.nexus-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(150px, .45fr);
+}
+
+.nexus-output {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #0c1724;
+    color: #dce6ee;
+    min-height: 100px;
+    font-size: 12px;
+}
 
 /* Compact computer-to-human output */
-.nexus-output { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; line-height: 1.65; font-size: 13px; }
+.nexus-output {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    line-height: 1.65;
+    font-size: 13px;
+}
+
+.nexus-log {
+    max-height: 170px;
+    overflow: auto;
+    color: var(--muted);
+    font-size: 11px;
+}
