@@ -1,5 +1,7 @@
+import { initNexusConsole } from "./nexus-console.js";
 import { createOpportunity, formatMoney, summarizePipeline } from "./domain.js";
 import { createSessionEpoch } from "./session-epoch.js";
+import { createSessionRequestGuard, runSessionMutation } from "./session-guard.js";
 import { supabase, supabaseConfigured } from "./supabase.js";
 import { createUserOpportunity, deleteUserOpportunity, listOpportunities, updateUserOpportunity } from "./opportunities.js";
 
@@ -7,9 +9,8 @@ let opportunities = [];
 let currentUser = null;
 let authMode = "signin";
 const sessionEpoch = createSessionEpoch();
-const elements = {
-  count: document.querySelector("#metric-count"), value: document.querySelector("#metric-value"), next: document.querySelector("#metric-next"),
-  table: document.querySelector("#opportunity-rows"), recordCount: document.querySelector("#opportunity-count"), form: document.querySelector("#opportunity-form"),
+const sessionRequestGuard = createSessionRequestGuard();
+let activeSessionTicket = sessionRequestGuard.activate(null).ticket;
   feedback: document.querySelector("#form-feedback"), today: document.querySelector("#today-label"), authPanel: document.querySelector("#auth-panel"),
   authForm: document.querySelector("#auth-form"), authFeedback: document.querySelector("#auth-feedback"), authMode: document.querySelector("#auth-mode"),
   authSubmit: document.querySelector("#auth-submit"), authUser: document.querySelector("#auth-user"), signOut: document.querySelector("#sign-out"),
@@ -17,6 +18,10 @@ const elements = {
 };
 const authenticatedContent = [...document.querySelectorAll(".authenticated-content")];
 const stageLabels = { lead: "Lead", qualified: "Qualified", proposal: "Proposal", negotiation: "Negotiation" };
+
+function sessionIsCurrent(userId, ticket = activeSessionTicket) {
+  return currentUser?.id === userId && sessionRequestGuard.isCurrent(ticket);
+}
 
 function feedback(element, message, kind = "") {
   element.textContent = message;
@@ -28,31 +33,37 @@ function showUser(user) {
   currentUser = user;
   const requestToken = sessionEpoch.advance();
   const signedIn = Boolean(user);
+  const { changed, ticket } = sessionRequestGuard.activate(user?.id ?? null);
+  currentUser = user;
+  activeSessionTicket = ticket;
   elements.authPanel.hidden = signedIn || !supabaseConfigured;
   authenticatedContent.forEach(section => { section.hidden = !signedIn; });
   elements.signOut.hidden = !signedIn;
   elements.authUser.textContent = user?.email ?? "";
 
-  // Clear the previous account's records immediately on sign-out or account switch.
-  if (!signedIn || (previousUserId && previousUserId !== user.id)) {
+// Clear the previous account's records immediately on sign-out or account switch.
+if (!signedIn || (previousUserId && previousUserId !== user.id)) {
     opportunities = [];
     render();
+}
   }
-  if (!signedIn) return;
-  void refreshOpportunities(user.id, requestToken);
+if (!signedIn) return;
+void refreshOpportunities(user.id, requestToken);
 }
 
 async function refreshOpportunities(userId, requestToken) {
-  try {
-    const records = await listOpportunities(supabase);
-    // An older request must never overwrite the active account's workspace.
-    if (!sessionEpoch.isCurrent(requestToken) || currentUser?.id !== userId) return;
-    opportunities = records;
-    render();
-  } catch (error) {
-    if (!sessionEpoch.isCurrent(requestToken) || currentUser?.id !== userId) return;
-    feedback(elements.feedback, `Could not load opportunities: ${error.message}`, "error");
-  }
+    try {
+        const records = await listOpportunities(supabase);
+
+        // An older request must never overwrite the active account's workspace.
+        if (!sessionEpoch.isCurrent(requestToken) || currentUser?.id !== userId) return;
+
+        opportunities = records;
+        render();
+    } catch (error) {
+        if (!sessionEpoch.isCurrent(requestToken) || currentUser?.id !== userId) return;
+        feedback(elements.feedback, `Could not load opportunities: ${error.message}`, "error");
+    }
 }
 
 function render() {
@@ -99,6 +110,9 @@ function render() {
 }
 
 async function editOpportunity(item) {
+  const userId = currentUser?.id;
+  const ticket = activeSessionTicket;
+  if (!userId) return;
   const name = prompt("Opportunity name", item.name);
   if (name === null) return;
   const stage = prompt("Stage (lead, qualified, proposal, negotiation)", item.stage);
@@ -107,35 +121,57 @@ async function editOpportunity(item) {
   if (amount === null) return;
   const currency = prompt("Currency (USD or SRD)", item.currency);
   if (currency === null) return;
-  try {
+try {
     const valid = createOpportunity({ ...item, name, stage, amount, currency });
-    const saved = await updateUserOpportunity(supabase, item.id, valid);
-    opportunities = opportunities.map(record => record.id === item.id ? saved : record);
-    render();
-  } catch (error) { feedback(elements.feedback, error.message, "error"); }
+
+    await runSessionMutation({
+        operation: () => updateUserOpportunity(supabase, item.id, valid),
+        isCurrent: () => sessionIsCurrent(userId, ticket),
+        onSuccess: saved => {
+            opportunities = opportunities.map(record => record.id === item.id ? saved : record);
+            render();
+        },
+        onError: error => feedback(elements.feedback, error.message, "error")
+    });
+}
 }
 
 async function removeOpportunity(item) {
-  if (!confirm(`Delete “${item.name}”?`)) return;
-  try {
-    await deleteUserOpportunity(supabase, item.id);
-    opportunities = opportunities.filter(record => record.id !== item.id);
-    render();
-  } catch (error) { feedback(elements.feedback, error.message, "error"); }
-}
+  const userId = currentUser?.id;
+  const ticket = activeSessionTicket;
+if (!userId || !confirm(`Delete "${item.name}"?`)) return;
+
+await runSessionMutation({
+    operation: () => deleteUserOpportunity(supabase, item.id),
+    isCurrent: () => sessionIsCurrent(userId, ticket),
+    onSuccess: () => {
+        opportunities = opportunities.filter(record => record.id !== item.id);
+        render();
+    },
+    onError: error => feedback(elements.feedback, error.message, "error")
+});
 
 elements.form.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!currentUser) return;
+  const userId = currentUser?.id;
+  const ticket = activeSessionTicket;
+  if (!userId) return;
   const formData = new FormData(elements.form);
-  try {
-    const opportunity = await createUserOpportunity(supabase, currentUser.id, {
-      name: formData.get("name"), stage: formData.get("stage"), amount: formData.get("amount"), currency: formData.get("currency")
-    });
-    opportunities = [opportunity, ...opportunities];
-    render(); elements.form.reset();
-    feedback(elements.feedback, "Opportunity saved to your account.", "success");
-  } catch (error) { feedback(elements.feedback, error.message, "error"); }
+await runSessionMutation({
+    operation: () => createUserOpportunity(supabase, userId, {
+        name: formData.get("name"),
+        stage: formData.get("stage"),
+        amount: formData.get("amount"),
+        currency: formData.get("currency")
+    }),
+    isCurrent: () => sessionIsCurrent(userId, ticket),
+    onSuccess: opportunity => {
+        opportunities = [opportunity, ...opportunities];
+        render();
+        elements.form.reset();
+        feedback(elements.feedback, "Opportunity saved to your account.", "success");
+    },
+    onError: error => feedback(elements.feedback, error.message, "error")
 });
 
 elements.authMode.addEventListener("click", () => {
@@ -179,10 +215,11 @@ if (!supabaseConfigured) {
   elements.notice.innerHTML = "<strong>Configuration required</strong><span>Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local, then restart the development server.</span>";
   feedback(elements.authFeedback, "Supabase environment variables are missing.", "error");
 } else {
-  supabase.auth.onAuthStateChange((_event, session) => showUser(session?.user ?? null));
-  supabase.auth.getSession().then(({ data, error }) => {
-    if (error) feedback(elements.authFeedback, error.message, "error");
-    showUser(data?.session?.user ?? null);
+  // Supabase emits INITIAL_SESSION after restoring persisted authentication.
+  // Defer data access until this synchronous auth callback has returned.
+  supabase.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => showUser(session?.user ?? null), 0);
   });
 }
 render();
+initNexusConsole();
