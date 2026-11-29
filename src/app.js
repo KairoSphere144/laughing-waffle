@@ -116,31 +116,35 @@ async function editOpportunity(item) {
   if (amount === null) return;
   const currency = prompt("Currency (USD or SRD)", item.currency);
   if (currency === null) return;
-  await runSessionMutation({
-    operation: () => updateUserOpportunity(supabase, item.id, createOpportunity({ ...item, name, stage, amount, currency })),
-    isCurrent: () => sessionIsCurrent(userId, ticket),
-    onSuccess: saved => {
-      opportunities = opportunities.map(record => record.id === item.id ? saved : record);
-      render();
-    },
-    onError: error => feedback(elements.feedback, error.message, "error")
-  });
+try {
+    const valid = createOpportunity({ ...item, name, stage, amount, currency });
+
+    await runSessionMutation({
+        operation: () => updateUserOpportunity(supabase, item.id, valid),
+        isCurrent: () => sessionIsCurrent(userId, ticket),
+        onSuccess: saved => {
+            opportunities = opportunities.map(record => record.id === item.id ? saved : record);
+            render();
+        },
+        onError: error => feedback(elements.feedback, error.message, "error")
+    });
+}
 }
 
 async function removeOpportunity(item) {
   const userId = currentUser?.id;
   const ticket = activeSessionTicket;
-  if (!userId || !confirm(`Delete “${item.name}”?`)) return;
-  await runSessionMutation({
+if (!userId || !confirm(`Delete "${item.name}"?`)) return;
+
+await runSessionMutation({
     operation: () => deleteUserOpportunity(supabase, item.id),
     isCurrent: () => sessionIsCurrent(userId, ticket),
     onSuccess: () => {
-      opportunities = opportunities.filter(record => record.id !== item.id);
-      render();
+        opportunities = opportunities.filter(record => record.id !== item.id);
+        render();
     },
     onError: error => feedback(elements.feedback, error.message, "error")
-  });
-}
+});
 
 elements.form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -148,18 +152,21 @@ elements.form.addEventListener("submit", async event => {
   const ticket = activeSessionTicket;
   if (!userId) return;
   const formData = new FormData(elements.form);
-  await runSessionMutation({
+await runSessionMutation({
     operation: () => createUserOpportunity(supabase, userId, {
-      name: formData.get("name"), stage: formData.get("stage"), amount: formData.get("amount"), currency: formData.get("currency")
+        name: formData.get("name"),
+        stage: formData.get("stage"),
+        amount: formData.get("amount"),
+        currency: formData.get("currency")
     }),
     isCurrent: () => sessionIsCurrent(userId, ticket),
     onSuccess: opportunity => {
-      opportunities = [opportunity, ...opportunities];
-      render(); elements.form.reset();
-      feedback(elements.feedback, "Opportunity saved to your account.", "success");
+        opportunities = [opportunity, ...opportunities];
+        render();
+        elements.form.reset();
+        feedback(elements.feedback, "Opportunity saved to your account.", "success");
     },
     onError: error => feedback(elements.feedback, error.message, "error")
-  });
 });
 
 elements.authMode.addEventListener("click", () => {
