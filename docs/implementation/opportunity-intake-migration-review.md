@@ -15,13 +15,13 @@ These are test-contract failures, not evidence that the database supports the ne
 
 ## Migration contents
 
-File: `supabase/migrations/202611300001_add_opportunity_intake_fields.sql`
+File: `supabase/migrations/20261130013200_add_opportunity_intake_fields.sql`
 
 - Add nullable organization/contact/source/problem/current-process/impact/outcome and date fields.
 - Add `urgency` and `problem_duration` with explicit defaults and allowed-value checks.
 - Relax `amount` from NOT NULL because the domain deliberately treats an unknown amount as NULL. The existing positive-value check remains; PostgreSQL CHECK permits NULL unless separately constrained.
 - Preserve the existing table, records, primary/foreign keys, owner RLS policies and grants. No row backfill or policy change is included.
-- Constraints are added idempotently by name. Before applying, inspect existing values and confirm no pre-existing partial columns/constraints conflict.
+- Version uses a 14-digit timestamp newer than the latest recorded remote migration. Constraints are added idempotently by name. Before applying, inspect existing values and confirm no pre-existing partial columns/constraints conflict.
 
 ## Pre-apply review (read-only)
 
