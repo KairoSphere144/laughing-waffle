@@ -2,18 +2,20 @@ name: KairoSphere CI
 
 on:
   push:
-    branches: ["main", "feature/**", "repair/**"]
-=======
-    branches: ["main", "feature/**", "fix/**", "repair/**", "security/**"]
+    branches: ["main", "feature/**", "fix/**", "integration/**", "repair/**", "security/**"]
   pull_request:
     branches: ["main"]
 
-# Read-only token: pull-request code is never granted repository write access.
+# Pull-request code receives read-only repository access.
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  test-and-build:
     name: Unit tests and production build
     runs-on: ubuntu-latest
     steps:
@@ -32,7 +34,4 @@ jobs:
       - name: Run tests
         run: npm test
       - name: Build application
-=====
-      - name: Verify production build
         run: npm run build
-        
