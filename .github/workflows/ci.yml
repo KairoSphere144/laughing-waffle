@@ -1,12 +1,14 @@
 name: KairoSphere CI
 
 on:
-  push:
-    branches: ["main", "feature/**", "fix/**", "integration/**", "repair/**", "security/**"]
   pull_request:
     branches: ["main"]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: ["main", "feature/**", "fix/**", "integration/**", "repair/**", "security/**"]
+  workflow_dispatch:
 
-# Pull-request code receives read-only repository access.
+# Least privilege: tests/build need no repository write access.
 permissions:
   contents: read
 
@@ -14,10 +16,17 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Safe, non-secret placeholder config: CI validates compilation, not live Supabase access.
+# Never put service-role or secret keys in VITE_* variables.
+env:
+  VITE_SUPABASE_URL: https://example.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
 jobs:
   test-and-build:
     name: Unit tests and production build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
@@ -28,6 +37,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: package-lock.json
           package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci
