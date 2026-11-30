@@ -23,21 +23,66 @@ test("lists opportunities through the authenticated table query and normalizes r
   const rows = await listOpportunities(client);
   assert.equal(rows[0].name, "Pump");
   assert.equal(rows[0].amount, 10.5);
+  assert.equal(rows[0].urgency, "unknown");
+  assert.equal(rows[0].problemDuration, "unknown");
   assert.deepEqual(client.calls[0], ["from", "opportunities"]);
   assert.ok(client.calls.some(call => call[0] === "order"));
 });
 
-test("creates records with the authenticated user's id and validated fields", async () => {
+test("creates records with authenticated owner and all validated intake mappings", async () => {
   const client = mockClient({ data: { id: "db-id", name: "Pump", stage: "qualified", amount: 25, currency: "SRD" } });
-  const created = await createUserOpportunity(client, "user-123", { name: " Pump ", stage: "qualified", amount: "25", currency: "srd" });
+  const created = await createUserOpportunity(client, "user-123", {
+    name: " Pump ",
+    stage: "qualified",
+    amount: "25",
+    currency: "srd",
+    organization: " Example Parts ",
+    contactName: " Michel ",
+    leadSource: "Referral",
+    problemStatement: "Parts tracking is unreliable",
+    currentProcess: "Spreadsheet",
+    businessImpact: "Dispatch delays",
+    urgency: "high",
+    problemDuration: "recurring",
+    desiredOutcome: "Traceable stock",
+    receivedDate: "2026-11-30",
+    nextFollowUp: "2026-12-07"
+  });
   const insert = client.calls.find(call => call[0] === "insert")[1];
-  assert.deepEqual(insert, { user_id: "user-123", name: "Pump", stage: "qualified", amount: 25, currency: "SRD" });
+  assert.deepEqual(insert, {
+    user_id: "user-123",
+    name: "Pump",
+    stage: "qualified",
+    amount: 25,
+    currency: "SRD",
+    organization: "Example Parts",
+    contact_name: "Michel",
+    lead_source: "Referral",
+    problem_statement: "Parts tracking is unreliable",
+    current_process: "Spreadsheet",
+    business_impact: "Dispatch delays",
+    urgency: "high",
+    problem_duration: "recurring",
+    desired_outcome: "Traceable stock",
+    received_date: "2026-11-30",
+    next_follow_up: "2026-12-07"
+  });
   assert.equal(created.id, "db-id");
 });
 
 test("updates and deletes only the selected row id; RLS remains the ownership boundary", async () => {
   const client = mockClient({ data: { id: "row-1", name: "Revised", stage: "lead", amount: 10, currency: "USD" } });
-  await updateUserOpportunity(client, "row-1", { name: "Revised", stage: "lead", amount: 10, currency: "USD" });
+  await updateUserOpportunity(client, "row-1", {
+    name: "Revised",
+    stage: "lead",
+    amount: 10,
+    currency: "USD",
+    urgency: "high",
+    problemStatement: "Update intake"
+  });
+  const update = client.calls.find(call => call[0] === "update")[1];
+  assert.equal(update.urgency, "high");
+  assert.equal(update.problem_statement, "Update intake");
   assert.ok(client.calls.some(call => call[0] === "eq" && call[1] === "id" && call[2] === "row-1"));
   client.setResponse({ data: null, error: null });
   await deleteUserOpportunity(client, "row-1");
