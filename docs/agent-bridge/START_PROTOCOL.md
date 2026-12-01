@@ -1,18 +1,18 @@
-# Codex Start Protocol — KairoSphere
+# Three-System Start Protocol — KairoSphere
 
-**Purpose:** A predictable hand-off contract for the human operator, Codex, and the ChatGPT project reviewer. This is a repository instruction set, not an always-running agent or a permission grant.
+**Purpose:** A predictable hand-off contract for the human owner, ChatGPT ARCHITECT, repository-connected SENTINEL, and GitHub Copilot EXECUTOR. This is a repository instruction set, not an always-running agent or a permission grant. Read `THREE_AI_SYSTEM_PROTOCOL.md` as the canonical role and stage-gate contract.
 
 ## Trigger
 
 When the operator sends **Start** (case-insensitive, optionally with a task after it):
 
-1. Read the root `AGENTS.md`, this file, `BUILD_LOG.md`, and `STATUS.md`.
+1. Read root `AGENTS.md`, `README.md`, `THREE_AI_SYSTEM_PROTOCOL.md`, this file, `BUILD_LOG.md`, and `STATUS.md`, plus the assigned issue and relevant PRs.
 2. Inspect the real checkout: repository, branch, HEAD commit, clean/dirty state, untracked files, recent commits, open PRs and relevant CI checks.
 3. Compare the checkout with the milestone in `AGENTS.md`. If local and cloud refs differ, report the exact divergence before changing files. Never overwrite, reset, clean, or discard uncommitted work to force synchronization.
 4. Select the single smallest unblocked action that advances the current milestone. State the plan briefly before implementation.
 5. Implement only within the current milestone and its acceptance criteria. Add/update tests and docs where required. Keep changes reviewable and use a dedicated branch/PR where possible.
 6. Run the relevant tests and production build against the exact resulting commit. Review the final diff and security implications.
-7. Update `BUILD_LOG.md` and `STATUS.md` using the formats below. Commit and push only to an explicitly intended non-protected working branch; never push directly to `main` unless the operator explicitly directs it.
+7. Update `BUILD_LOG.md` and `STATUS.md` using the formats below. Copilot EXECUTOR commits/pushes only to an explicitly intended non-protected working branch; never push directly to `main`.
 8. Report the result to the operator in plain language, including what changed, why, how it works, files, exact checks, commit/PR, remaining risks and next milestone gate.
 
 ## Local and cloud worktree protocol
@@ -21,9 +21,11 @@ Treat these as separate execution environments until proven otherwise:
 
 - **Local worktree:** the operator's Windows machine and the Codex session operating there.
 - **Cloud repository:** GitHub repository `KairoSphere144/laughing-waffle`.
-- **ChatGPT reviewer:** a separate reviewer that can inspect only connected sources and committed/pushed GitHub state unless a supported local-computer connection is explicitly configured and verified.
+- **ChatGPT ARCHITECT:** a separate architect/reviewer that can inspect only connected sources and committed/pushed GitHub state unless a supported local-computer connection is explicitly configured and verified.
+- **SENTINEL:** the repository-connected independent reviewer; its exact runtime and connection must be verified and recorded. If unavailable, mark the stage BLOCKED.
+- **GitHub Copilot EXECUTOR:** the implementation operator for authorized, scoped work on a review branch.
 
-At each task, record the local branch/HEAD and dirty/untracked summary if the Codex runtime can inspect it. Record the remote branch/HEAD after fetch. Do not expose absolute user paths, usernames, environment variables, secrets, or private data in logs. Do not claim the two worktrees are synchronized unless their commit relationship and clean/dirty state support that conclusion. Uncommitted local changes are invisible to the cloud reviewer. Push a review branch only after tests pass and only where existing repository policy allows it.
+At each task, record the local branch/HEAD and dirty/untracked summary if the executor runtime can inspect it. Record the remote branch/HEAD after fetch. Do not expose absolute user paths, usernames, environment variables, secrets, or private data in logs. Do not claim the two worktrees are synchronized unless their commit relationship and clean/dirty state support that conclusion. Uncommitted local changes are invisible to the cloud reviewer. Push a review branch only after tests pass and only where existing repository policy allows it.
 
 ## Safety and permissions
 
@@ -43,7 +45,7 @@ Append one short dated entry per Start task. Include:
 - Starting and ending branch/commit.
 - Actions selected and why.
 - Files created/changed and purpose.
-- How the implemented behavior works (or why no implementation was made).
+- How the implemented behavior works (or why no implementation was made), plus hand-off/review status for ARCHITECT and SENTINEL.
 - Exact test/build commands and outcomes; distinguish not run, failed, and passed.
 - PR/commit links and review state.
 - Risks, unresolved decisions, and next acceptance gate.
@@ -56,4 +58,4 @@ Keep `STATUS.md` as a concise current snapshot, not a historical narrative. Use 
 
 ## Completion condition
 
-A milestone is complete only when its acceptance criteria in `AGENTS.md` are satisfied, tests/build pass on the exact reviewed commit, relevant authorization/security checks pass, and any required human approval or integration verification is recorded. A Codex summary alone is not proof.
+A milestone is complete only when its acceptance criteria in `AGENTS.md` are satisfied, tests/build pass on the exact reviewed commit, relevant authorization/security checks pass, and any required human approval or integration verification is recorded. An executor summary alone is not proof; require exact-commit evidence and independent review.
