@@ -1,6 +1,6 @@
 # Agent Build Log
 
-Append-only operational record of Codex implementation sessions. Do not store secrets, personal data, customer-confidential information, or credentials here.
+Append-only operational record of project implementation and coordination sessions. Do not store secrets, personal data, customer-confidential information, or credentials here.
 
 ## Entry template
 
