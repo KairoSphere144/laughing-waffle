@@ -8,7 +8,7 @@ Do not claim that ChatGPT or SENTINEL has reviewed, approved, or communicated un
 
 ## Before every task
 
-1. Read `AGENTS.md`, `README.md`, `docs/agent-bridge/THREE_AI_SYSTEM_PROTOCOL.md`, `docs/agent-bridge/START_PROTOCOL.md`, `docs/agent-bridge/STATUS.md`, and the relevant `BUILD_LOG.md` entries.
+1. Read `AGENTS.md`, `README.md`, `docs/agent-bridge/THREE_AI_SYSTEM_PROTOCOL.md`, `docs/agent-bridge/START_PROTOCOL.md`, `docs/agent-bridge/STATUS.md`, and relevant entries in `docs/agent-bridge/BUILD_LOG.md`.
 2. Read the assigned GitHub issue and inspect related open PRs, branch heads, diffs, and exact-head CI checks.
 3. Record repository, branch, HEAD SHA, and whether the local worktree is clean/dirty. Never assume a local worktree is visible to cloud reviewers.
 4. Confirm the task's approved scope and acceptance criteria. If scope or approval is missing, perform read-only assessment and ask for authorization before implementation.
