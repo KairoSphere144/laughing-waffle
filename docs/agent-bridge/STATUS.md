@@ -5,7 +5,7 @@
 **Coordination branch:** `integration/three-ai-operating-model`
 **Base:** `main` @ `61861d9ad3cbfbe7b955000a38ab0ed4d8048e28`
 **Production branch:** `main`
-**Current state:** PARTIAL — documentation and hand-off contract proposed; runtime integration not yet verified.
+**Current state:** PARTIAL — documentation and hand-off contract proposed on draft PR #32; runtime integration not yet verified.
 
 ## Three-system state
 
@@ -18,7 +18,9 @@
 - **BLOCKED:** No event-driven AI workflow, live agent message bus, webhook, persistent worker, or scheduled orchestration has been configured.
 - **BLOCKED:** Local Windows worktree state is not visible through this GitHub repository operation; uncommitted local work may exist and must be preserved.
 - **VERIFIED:** Current main baseline inspected at `61861d9ad3cbfbe7b955000a38ab0ed4d8048e28`. Related PR #27 and PR #28 are diverged from main and must be reconciled individually; neither is approved for wholesale merge.
-- **APPROVAL REQUIRED:** Human review/merge of the coordination branch. No main-branch changes were made.
+- **VERIFIED:** Draft PR #32 is open against `main`; it is unmerged and requests human review.
+- **NOT TESTED:** No workflow run was returned for the PR head at the time of this status check; exact-head CI evidence is pending.
+- **APPROVAL REQUIRED:** Human review and any later merge of PR #32. No main-branch changes were made.
 
 ## Product and issue alignment
 
@@ -28,12 +30,13 @@
 
 ## Next milestone gate
 
-1. Complete review of all files on `integration/three-ai-operating-model`.
-2. Verify Copilot reads `.github/copilot-instructions.md` in the actual IDE/cloud harness.
-3. Verify the SENTINEL runtime and its actual read-only/review capabilities; otherwise keep it BLOCKED.
-4. Run one non-destructive task through all three roles using the same issue and commit SHA.
-5. Only after a successful manual cycle, design a separate, least-privilege event-driven automation proposal.
-6. Reconcile PR #27 and PR #28 against current main independently; do not merge either as-is.
+1. Complete human review of draft PR #32 and inspect the full diff.
+2. Obtain passing exact-head CI evidence before considering merge.
+3. Verify Copilot reads `.github/copilot-instructions.md` in the actual IDE/cloud harness.
+4. Verify the SENTINEL runtime and its actual read-only/review capabilities; otherwise keep it BLOCKED.
+5. Run one non-destructive task through all three roles using the same issue and commit SHA.
+6. Only after a successful manual cycle, design a separate, least-privilege event-driven automation proposal.
+7. Reconcile PR #27 and PR #28 against current main independently; do not merge either as-is.
 
 ## Evidence rules
 
