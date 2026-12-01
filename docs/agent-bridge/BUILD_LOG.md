@@ -50,3 +50,15 @@ Append-only operational record of project implementation and coordination sessio
 - **Status:** Awaiting other-agent responses. No agent was notified or invoked by this file creation. No response or review is claimed.
 - **Verification:** File creation succeeded through GitHub repository API. Status and log updates are being committed separately. Application tests/build not run; documentation-only change.
 - **Next:** Ask each connected agent to read the queue against the exact PR head and append evidence-backed findings. Correct only within authorized scope; no merge/deployment.
+
+
+## 2026-12-01 — Funding-to-material-resources strategic direction
+- **Trigger/objective:** Owner directed that the project's long-term endpoint and new requirements should lead toward funding that enables acquisition of tangible physical/material resources.
+- **Starting checkout:** `KairoSphere144/laughing-waffle`, `main` @ `41b91c2340b3735d4f4cb76ac17cda0e8781d54e`. Local Windows worktree and uncommitted changes were not accessible.
+- **Actions selected and why:** Added a funding-to-material-resources strategy and linked it to the existing opportunity-to-solution milestone. Kept this increment documentation/planning-only because the warehouse branch is heavily diverged and would regress current opportunity/session protections if merged wholesale.
+- **Files changed:** `docs/strategy/FUNDING_TO_MATERIAL_RESOURCES.md` (strategic loop, funding pathways, readiness evidence, resource lifecycle, acquisition controls, stage gates); `AGENTS.md` (long-term product endpoint and sequencing); `docs/agent-bridge/STATUS.md` (corrected PR #32 merge state and review filename; current risks/gates); this build log.
+- **How it works:** The product direction now connects validated needs and scoped work packages to funding readiness, confirmed funding, approved acquisition, verified receipt, deployment, maintenance, and measured outcomes. Estimates, pledges, confirmed funds, orders, receipts, and deployed assets remain distinct states.
+- **Verification:** Documentation-only change. `npm test`: NOT RUN. `npm run build`: NOT RUN. No schema, application code, production database, funding source, supplier, or physical resource was modified or verified.
+- **Commit / PR:** Strategy document created in review branch `planning/funding-to-material-resources`; additional coordination files updated in the same branch. PR creation pending final branch verification.
+- **Risks / blockers / approvals:** No current funding, funder eligibility, supplier quote, inventory, or asset is established. PR #28 is 16 commits ahead and 91 behind `main` at last comparison; it lacks current session protections and must be selectively reconciled. Owner approval required before schema implementation, outreach, purchase, borrowing, payment, or commitment.
+- **Next milestone gate:** Review this strategic plan; then complete a source-backed architecture/readiness map and define the smallest funding/work-package and resource schedule before any schema work.
