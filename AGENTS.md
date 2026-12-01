@@ -1,6 +1,6 @@
 # KairoSphere — Agent Operating Instructions
 
-**Audience:** OpenAI Codex and any coding agent working in this repository.  
+**Audience:** ChatGPT (ARCHITECT), the repository-connected reviewer (SENTINEL), GitHub Copilot (EXECUTOR), and the human owner.  
 **Project:** KairoSphere — industrial intelligence and trade operations workspace.  
 **Primary market:** Suriname initially; designed to support international trade workflows over time.
 
@@ -60,27 +60,32 @@ Build a dependable operational workspace, not a decorative demo.
 - **Mobile-aware:** the operator frequently works from Android. Keep essential workflows responsive and usable on narrow screens.
 - **Local and cloud:** support practical local workflows and cloud-backed services without making the system dependent on unnecessary infrastructure.
 
-## 4. Division of responsibilities
+## 4. Three-system division of responsibilities
 
-**Codex — implementation and technical verification**
-- Inspect the existing repository and current milestone before coding.
-- Implement backend, database, API, authentication, validation, and integration work where required.
-- Inspect frontend/backend contracts and identify mismatches.
-- Add or update tests, migrations, documentation, and safe configuration.
-- Run relevant tests and production builds; report exact commands and outcomes.
-- Review diffs for regressions, security issues, data exposure, and deployment risks.
-- Report blockers and propose the smallest safe fix.
+The canonical role contract is `docs/agent-bridge/THREE_AI_SYSTEM_PROTOCOL.md`. It governs the coordination workflow and takes precedence over older role descriptions in historical notes.
 
-**Project architect / product lead — system structure and operating model**
-- Define product architecture, user workflows, information models, dashboards, visualizations, acceptance criteria, and business priorities.
-- Translate client outreach and feedback into product requirements.
-- Prioritize the next milestone based on actual business value.
+**ChatGPT — ARCHITECT / independent reviewer**
+- Define requirements, architecture, data contracts, acceptance criteria, risk analysis, and the smallest useful increment.
+- Review the actual implementation diff and exact-commit evidence independently.
+- Do not claim access to an unseen local worktree or communication with another agent without verifiable evidence.
+- Do not approve its own proposed changes or consequential actions.
+
+**Repository-connected AI — SENTINEL / technical challenger**
+- Independently inspect repository state, branch divergence, diffs, tests, authorization boundaries, and security risks.
+- Challenge assumptions and record evidence-backed findings.
+- If the runtime or connection is unavailable, report BLOCKED / NOT CONNECTED. Do not invent an agent identity or review.
+- Do not implement unless separately authorized as EXECUTOR for a specific task.
+
+**GitHub Copilot — EXECUTOR / implementation operator**
+- Implement only the approved scope on a dedicated non-protected branch.
+- Add tests/docs, run checks, review the diff, and prepare a reviewable PR.
+- Do not merge, deploy, apply production migrations, change permissions, or perform other approval-gated actions.
 
 **Human operator / owner**
 - Owns the repository, business relationships, client commitments, and final decisions.
-- Reviews client-specific scope, pricing, sensitive disclosures, external communications, public deployment, and irreversible/security-sensitive changes.
+- Authorizes implementation scope and separately approves consequential actions such as merge, deployment, production migration, spending, external commitments, and security/permission changes.
 
-Do not claim to have communicated with another agent or person unless a verifiable tool action confirms it. This file is a persistent hand-off brief; it does not itself dispatch a Codex task or send a notification.
+The shared repository records provide asynchronous hand-off, not a live agent-to-agent transport. Never claim that a role label or instruction file proves a runtime is connected.
 
 ## 5. Current technical baseline and branch scope
 
@@ -247,7 +252,7 @@ Only when the underlying workflows and authorization are stable:
 
 Do not add always-on infrastructure, paid services, or unnecessary orchestration merely to create the appearance of autonomy. Prefer the smallest reliable architecture compatible with the workload and budget.
 
-### Codex implementation contract for this roadmap
+### AI executor contract for this roadmap
 
 For every increment: inspect current code and data contracts first; state the narrow plan; use a dedicated branch and reviewable PR; include safe migrations and RLS tests when schema changes; run and report exact test/build commands against the exact head; review the final diff; document environment setup and manual integration steps; and state remaining risks. Do not fabricate passing tests or live integration evidence.
 
@@ -344,7 +349,7 @@ For repository changes, report the exact commit SHA and changed paths. Report te
 - 2026-11-05 — Clarified that the Vite + Supabase description is the intended `main` baseline and that agents must inspect the checked-out branch before implementation. Split the problem-to-solution milestone into readiness, intake, solution scope, tasks/milestones, follow-up/delivery, and dashboard stages with separate acceptance criteria. No application feature or deployment is claimed complete by this instruction update.
 
 
-## 10. Codex Start keyword and agent hand-off protocol
+## 10. Three-system Start keyword and agent hand-off protocol
 
 When the human operator sends the exact command **Start** (case-insensitive; optionally followed by a task description), treat it as an instruction to begin the current approved milestone. Before acting, read `docs/agent-bridge/START_PROTOCOL.md`, `docs/agent-bridge/BUILD_LOG.md`, and `docs/agent-bridge/STATUS.md`, then inspect the actual checkout, branch, worktree, and current commit. Do not assume this instruction has been merged or checked out merely because it exists on another branch.
 
@@ -352,4 +357,4 @@ Follow the protocol's scope, safety gates, local/cloud reconciliation, and repor
 
 At the end of every Start task, update the build log with a concise dated entry recording: task/trigger, starting branch and commit, chosen actions, why they were selected, files changed, how the resulting system works, exact tests/build commands and outcomes, commit/PR references, blockers, and the next milestone gate. Update STATUS.md to reflect only verified current state. If no code change was safe, record the inspection and reason. Do not fabricate results. Keep the log free of secrets, credentials, personal data, and client-confidential information.
 
-The repository hand-off files coordinate agents but do not dispatch Codex, grant local filesystem access, or create a live connection to ChatGPT. Local changes become visible to cloud reviewers only after they are safely committed and pushed to an authorized remote branch.
+The repository hand-off files provide asynchronous coordination records; they do not themselves dispatch agents, create a live agent-to-agent transport, grant local filesystem access, or establish a continuous runtime. Local changes become visible to cloud reviewers only after they are safely committed and pushed to an authorized remote branch.
