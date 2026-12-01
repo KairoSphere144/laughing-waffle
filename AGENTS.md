@@ -108,6 +108,10 @@ Financial functionality is recordkeeping and analysis only unless a separately a
 
 **Priority:** Build a reliable workflow that turns a real prospect conversation into a qualified opportunity, a scoped solution, a delivery plan, and a verifiable outcome.
 
+**Long-term strategic endpoint:** Convert validated real-world needs into responsibly funded work and demonstrably useful physical/material resources that KairoSphere can acquire, deploy, maintain, and account for. The software is the coordination/evidence layer; funding readiness and physical capability are the outcome. Follow [Funding-to-Material-Resources Strategy](docs/strategy/FUNDING_TO_MATERIAL_RESOURCES.md) as the strategic north star. This does not imply funding, suppliers, stock, or purchasing authority currently exist.
+
+**Immediate sequencing:** Complete the existing opportunity-to-solution foundation first; then build funding/work-package readiness; then design an evidence-backed resource lifecycle and controlled acquisition process. Do not jump to fundraising automation, payments, procurement execution, speculative inventory, or a broad ERP rewrite.
+
 ### Required next increments
 
 1. **Inspect current implementation**
