@@ -1,0 +1,82 @@
+EXECUTOR TASK — INVENTORY FOUNDATION HARDENING
+Repository: KairoSphere144/laughing-waffle
+Target PR: #28 — Feature/warehouse operations foundation
+Task branch: agent-task/inventory-foundation-hardening
+Task status: REQUIREMENTS / HANDOFF ONLY — this file is not authorization to merge, deploy, apply migrations, or access live customer data.
+
+OBJECTIVE
+Make the inventory foundation safer and more reliable with a small, testable set of corrections. Preserve existing scope; avoid unrelated redesign.
+
+SOURCE CONTEXT
+PR #28 reviewed head: 39ef8688d9347cc5ab2250cbb374627e031c9e0d
+Migration: supabase/migrations/20261105000100_industrial_inventory_foundation.sql
+Client files: src/app.js, src/inventory.js, src/inventory-domain.js
+Tests: tests/inventory.test.js
+PR #24 session-safe mutation correction is merged into main. Use current mainline session guard; do not resurrect PR #21's superseded branch.
+
+REQUIRED CORRECTIONS
+
+1. ATOMIC ORGANIZATION PROVISIONING [P1]
+createOrganization() in src/inventory.js currently creates the organization and then owner membership as two separate calls; membership failure may leave an orphan.
+- Implement atomic provisioning through a narrowly scoped server-side function or other verified transactional method.
+- Only provision for auth.uid(); do not trust a client-supplied user ID.
+- Return the organization only after both records succeed.
+- Add an additive migration; preserve existing data.
+- Do not grant function execution to anon or broad roles.
+- Add tests or verification evidence for successful provisioning and failure/rollback.
+
+2. SESSION + ORGANIZATION-SWITCH RACE PROTECTION [P1/P2]
+Async inventory/opportunity loads and writes must not mutate stale UI after sign-out, account switch, or workspace switch.
+- Capture session/user and selected organization identity before async work.
+- Invalidate pending operations on sign-out/account/org switch.
+- Only update UI state and feedback when captured identity/ticket remains current.
+- Use existing session-guard utilities; avoid duplicate guard implementations.
+- Add regression tests for account switch, sign-out, org switch, late success, and late failure as practical.
+- Client guards do not replace server RLS.
+
+3. NEGATIVE STOCK POLICY [P2 — BUSINESS DECISION]
+Issues/adjustments currently may produce negative stock.
+- Do not silently select a policy.
+- Either preserve negative balances and label/document/test behavior, or propose transactionally enforced prohibition with tests and clearly state the policy assumption for owner approval.
+- Client-side prechecks alone are not adequate enforcement.
+- Record policy in PR notes.
+
+4. LOW-STOCK THRESHOLD CONSISTENCY [P2]
+summarizeInventory() excludes reorder_point=0 from low-stock counts even when stock is zero.
+- Confirm whether zero means “threshold unset” or is a valid threshold.
+- If no product decision exists, preserve existing semantics and document interpretation.
+- Add tests for zero stock with zero threshold and negative stock with zero threshold (if negative stock remains allowed).
+- Align UI badge and summary semantics.
+
+5. SECURITY / SCOPE
+- Recheck tenant isolation and RLS in migration.
+- Confirm compound foreign-key integrity for movements.
+- Review security_invoker view compatibility and grants; no production verification is implied.
+- Keep stock ledger append-only for authenticated Data API users (no UPDATE/DELETE grants or policies).
+- Use synthetic data; do not use employer/customer/vendor confidential records.
+- No service-role keys or secrets in browser code, committed files, or logs.
+
+DELIVERABLES
+- Focused code and additive migration(s) on a dedicated branch based on current main.
+- Tests covering corrections.
+- Concise PR description listing policy assumptions, changed files, test commands/results, and remaining live-Supabase gates.
+- No procurement, supplier, finance, equipment, workforce, barcode, or unrelated UI expansion.
+- Do not merge, deploy, run hosted migrations, change settings/permissions, or alter production data. Seek owner approval.
+
+ACCEPTANCE CHECKS
+- npm ci
+- npm test
+- npm run build
+- Review migration SQL for least privilege and tenant isolation.
+- Test results must match the exact PR head SHA.
+- Live RLS/rollback verification is NOT VERIFIED unless performed with evidence in a separately authorized test project.
+
+REPORT FORMAT
+STATUS: DONE | PARTIAL | BLOCKED
+BRANCH + START SHA:
+FILES CHANGED:
+POLICY ASSUMPTIONS:
+TESTS / BUILD (commands and exact results):
+SECURITY / RLS LIMITATIONS:
+REMAINING GATES:
+PR LINK:
