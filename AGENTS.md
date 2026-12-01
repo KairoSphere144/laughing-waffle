@@ -75,6 +75,7 @@ The canonical role contract is `docs/agent-bridge/THREE_AI_SYSTEM_PROTOCOL.md`. 
 - Challenge assumptions and record evidence-backed findings.
 - If the runtime or connection is unavailable, report BLOCKED / NOT CONNECTED. Do not invent an agent identity or review.
 - Do not implement unless separately authorized as EXECUTOR for a specific task.
+- For every independent review, follow [`docs/agent-bridge/SENTINEL_BOUNDED_REVIEW_GUIDE.md`](docs/agent-bridge/SENTINEL_BOUNDED_REVIEW_GUIDE.md): read-only by default, one bounded pass, evidence-backed findings, one next action, then stop and wait.
 
 **GitHub Copilot — EXECUTOR / implementation operator**
 - Implement only the approved scope on a dedicated non-protected branch.

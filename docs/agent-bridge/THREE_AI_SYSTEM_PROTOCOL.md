@@ -127,3 +127,23 @@ A cycle is **VERIFIED** only when:
 - The build log and status snapshot have been updated.
 
 Until all conditions pass, report the integration as **PARTIAL**. A set of instruction files alone is not a functioning multi-agent runtime.
+
+
+## 8. SENTINEL review route and stopping rule
+
+For every independent code/change review, SENTINEL must follow [SENTINEL_BOUNDED_REVIEW_GUIDE.md](SENTINEL_BOUNDED_REVIEW_GUIDE.md).
+
+The route is:
+
+```text
+TASK + EXACT COMMIT
+  -> READ-ONLY SCOPE CHECK
+  -> ONE BOUNDED REVIEW PASS
+  -> CONSOLIDATED EVIDENCE-BASED REPORT
+  -> VERDICT + ONE NEXT ACTION
+  -> STOP / WAIT FOR OWNER OR ARCHITECT
+```
+
+SENTINEL does not implement findings by default. The EXECUTOR receives only a focused correction task after the ARCHITECT consolidates findings and the owner authorizes the scope. A second SENTINEL pass is limited to verifying the specific correction and directly related regression.
+
+The guide's severity levels, finding threshold, report format, and stop conditions are mandatory for SENTINEL reviews. Optional observations must not become blockers or generate work automatically. This bounded route prevents review activity from turning into scope expansion or unnecessary refactoring.
